@@ -1,0 +1,78 @@
+#:schema https://raw.githubusercontent.com/YunoHost/apps/main/schemas/manifest.v2.schema.json
+
+packaging_format = 2
+
+id = "thingport"
+name = "Thingport"
+description.en = "Self-hosted library to import, organise and keep your 3D print models"
+description.fr = "Bibliothèque auto-hébergée pour importer, organiser et conserver vos modèles d'impression 3D"
+
+version = "1.10.1~ynh1"
+
+maintainers = ["TautvydasDerzinskas"]
+
+[upstream]
+license = "AGPL-3.0-only"
+website = "https://thingport.net"
+admindoc = "https://thingport.net/docs/"
+code = "https://github.com/Thingport/Thingport"
+
+[integration]
+yunohost = ">= 12.1.38"
+helpers_version = "2.1"
+architectures = ["amd64", "arm64"]
+multi_instance = true
+
+ldap = false
+sso = false
+
+disk = "2G"
+ram.build = "3G"
+ram.runtime = "500M"
+
+[install]
+    [install.domain]
+    type = "domain"
+
+    [install.init_main_permission]
+    type = "group"
+    default = "visitors"
+
+    [install.admin]
+    type = "user"
+
+    [install.password]
+    help.en = "Password of the admin account in Thingport. It signs in with the email address of the user chosen above."
+    help.fr = "Mot de passe du compte admin dans Thingport. Il se connecte avec l'adresse e-mail de l'utilisateur choisi ci-dessus."
+    type = "password"
+
+[resources]
+    [resources.sources]
+
+    [resources.sources.main]
+    url = "https://github.com/Thingport/Thingport/archive/refs/tags/thingport-frontend-v1.10.1.tar.gz"
+    sha256 = "ca30046963284cf8130e5667458588a69ffeae407545beff5da63f84b763dc3f"
+    autoupdate.strategy = "latest_github_tag"
+    autoupdate.version_regex = "^thingport-frontend-v(.*)$"
+
+    [resources.system_user]
+
+    [resources.install_dir]
+    group = "www-data:rx"
+
+    [resources.data_dir]
+    subdirs = ["storage"]
+
+    [resources.permissions]
+    main.url = "/"
+
+    [resources.ports]
+
+    [resources.apt]
+    packages = "postgresql, postgresql-client"
+
+    [resources.database]
+    type = "postgresql"
+
+    [resources.nodejs]
+    version = "24"

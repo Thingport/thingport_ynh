@@ -1,0 +1,80 @@
+#!/bin/bash
+
+#=================================================
+# IMPORT GENERIC HELPERS
+#=================================================
+
+source _common.sh
+source /usr/share/yunohost/helpers
+
+#=================================================
+# INITIALIZE AND STORE SETTINGS
+#=================================================
+
+auth_secret=$(ynh_string_random --length=64)
+ynh_app_setting_set --key=auth_secret --value="$auth_secret"
+
+#=================================================
+# DOWNLOAD, CHECK AND UNPACK SOURCE
+#=================================================
+ynh_script_progression "Setting up source files..."
+
+ynh_setup_source --dest_dir="$install_dir"
+
+#=================================================
+# APP INITIAL CONFIGURATION
+#=================================================
+ynh_script_progression "Adding $app's configuration files..."
+
+ynh_config_add --template=".env" --destination="$install_dir/backend/.env"
+
+#=================================================
+# BUILD THE APP
+#=================================================
+ynh_script_progression "Building $app... (this may take a while)"
+
+_thingport_build
+
+chmod 400 "$install_dir/backend/.env"
+chown "$app:$app" "$install_dir/backend/.env"
+
+ynh_script_progression "Setting up the database..."
+
+_thingport_migrate
+
+#=================================================
+# SYSTEM CONFIGURATION
+#=================================================
+ynh_script_progression "Adding system configurations related to $app..."
+
+ynh_config_add_nginx
+
+ynh_config_add_systemd
+
+yunohost service add "$app" --description="3D print model library"
+
+#=================================================
+# START SYSTEMD SERVICE
+#=================================================
+ynh_script_progression "Starting $app's systemd service..."
+
+ynh_systemctl --service="$app" --action="start" --wait_until="Thingport API listening" --log_path="systemd"
+
+#=================================================
+# CREATE THE ADMIN ACCOUNT
+#=================================================
+ynh_script_progression "Creating the admin account..."
+
+# The first account to register becomes the instance's admin: take it now, for the chosen YunoHost user.
+admin_mail=$(ynh_user_get_info --username="$admin" --key=mail)
+admin_fullname=$(ynh_user_get_info --username="$admin" --key=fullname)
+jq --null-input --arg displayName "$admin_fullname" --arg email "$admin_mail" --arg password "$password" \
+    '{displayName: $displayName, email: $email, password: $password}' \
+    | curl --silent --show-error --fail --output /dev/null \
+        --header "Content-Type: application/json" --data @- "http://127.0.0.1:$port/api/register"
+
+#=================================================
+# END OF SCRIPT
+#=================================================
+
+ynh_script_progression "Installation of $app completed"
