@@ -14,8 +14,6 @@ ynh_script_progression "Restoring the app main directory..."
 
 ynh_restore "$install_dir"
 
-chown -R "$app:www-data" "$install_dir"
-chmod -R o-rwx "$install_dir"
 chmod 400 "$install_dir/backend/.env"
 chown "$app:$app" "$install_dir/backend/.env"
 
@@ -25,8 +23,6 @@ chown "$app:$app" "$install_dir/backend/.env"
 ynh_script_progression "Restoring the data directory..."
 
 ynh_restore "$data_dir"
-
-chown -R "$app:$app" "$data_dir"
 
 #=================================================
 # RESTORE THE POSTGRESQL DATABASE
@@ -42,8 +38,8 @@ ynh_script_progression "Restoring system configurations related to $app..."
 
 ynh_restore "/etc/nginx/conf.d/$domain.d/$app.conf"
 
-ynh_restore "/etc/systemd/system/$app.service"
-systemctl enable "$app.service" --quiet
+# Written again rather than restored: it names the Node version, which may have changed since the backup.
+ynh_config_add_systemd
 
 yunohost service add "$app" --description="3D print model library"
 

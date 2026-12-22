@@ -9,8 +9,9 @@ _thingport_build() {
 
     pushd "$install_dir/backend"
         ynh_hide_warnings ynh_exec_as_app npm ci --no-audit --no-fund
-        ynh_hide_warnings ynh_exec_as_app npx prisma generate
+        ynh_hide_warnings ynh_exec_as_app CHECKPOINT_DISABLE=1 npx prisma generate
         ynh_hide_warnings ynh_exec_as_app npm run build
+        ynh_hide_warnings ynh_exec_as_app npm prune --omit=dev --no-audit --no-fund
     popd
 
     pushd "$install_dir/frontend"
@@ -20,6 +21,7 @@ _thingport_build() {
 
     ynh_safe_rm "$install_dir/frontend/node_modules"
     ynh_safe_rm "$install_dir/.npm"
+    ynh_safe_rm "$install_dir/.cache"
 
     chown -R "$app:www-data" "$install_dir"
     chmod -R o-rwx "$install_dir"
@@ -27,6 +29,6 @@ _thingport_build() {
 
 _thingport_migrate() {
     pushd "$install_dir/backend"
-        ynh_hide_warnings ynh_exec_as_app npx prisma migrate deploy
+        ynh_hide_warnings ynh_exec_as_app CHECKPOINT_DISABLE=1 npx prisma migrate deploy
     popd
 }

@@ -10,7 +10,15 @@ To import files dropped into a folder, create `__DATA_DIR__/consume`, owned by t
 
 ### Imports behind Cloudflare
 
-Some sites only answer browsers that pass a Cloudflare check. Thingport can go through a [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr) server for them: this package does not install one, but you can set its address in **Administration → Connections → FlareSolverr**.
+Most import sites only answer browsers that pass a Cloudflare check, so Thingport goes through a [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr) server for them. This package does not install one: see the notes shown after the installation for how to run it and set its address in **Administration → Connections → FlareSolverr**. **Administration → System Health** shows whether it answers.
+
+### Private installs
+
+Thingport Grab (the browser extension), API tokens and connected Thingport instances reach Thingport at `/api`, which stays public even when the app itself is only for YunoHost users. Thingport checks their sign-in itself.
+
+### Moving from another Thingport
+
+**Administration → Migrate** reads another instance's database dump and storage folder from `__DATA_DIR__/migrate` (create it, owned by the `__APP__` user). This server restores dumps with PostgreSQL 15's `pg_restore`, which can't read dumps made by a newer PostgreSQL, such as the one-container Docker image's (PostgreSQL 18).
 
 ### Settings
 

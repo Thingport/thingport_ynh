@@ -47,8 +47,6 @@ _thingport_migrate
 #=================================================
 ynh_script_progression "Adding system configurations related to $app..."
 
-ynh_config_add_nginx
-
 ynh_config_add_systemd
 
 yunohost service add "$app" --description="3D print model library"
@@ -66,12 +64,20 @@ ynh_systemctl --service="$app" --action="start" --wait_until="Thingport API list
 ynh_script_progression "Creating the admin account..."
 
 # The first account to register becomes the instance's admin: take it now, for the chosen YunoHost user.
+[ "${#password}" -ge 8 ] || ynh_die "Thingport needs a password of at least 8 characters."
 admin_mail=$(ynh_user_get_info --username="$admin" --key=mail)
 admin_fullname=$(ynh_user_get_info --username="$admin" --key=fullname)
-jq --null-input --arg displayName "$admin_fullname" --arg email "$admin_mail" --arg password "$password" \
-    '{displayName: $displayName, email: $email, password: $password}' \
-    | curl --silent --show-error --fail --output /dev/null \
+THINGPORT_PASSWORD="$password" jq --null-input --arg displayName "$admin_fullname" --arg email "$admin_mail" \
+    '{displayName: $displayName, email: $email, password: env.THINGPORT_PASSWORD}' \
+    | curl --silent --show-error --fail-with-body --output /dev/null \
         --header "Content-Type: application/json" --data @- "http://127.0.0.1:$port/api/register"
+
+#=================================================
+# NGINX CONFIGURATION
+#=================================================
+ynh_script_progression "Adding NGINX web server configuration..."
+
+ynh_config_add_nginx
 
 #=================================================
 # END OF SCRIPT

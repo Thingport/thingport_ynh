@@ -30,6 +30,10 @@ ynh_config_add --template=".env" --destination="$install_dir/backend/.env"
 chmod 400 "$install_dir/backend/.env"
 chown "$app:$app" "$install_dir/backend/.env"
 
+# Thingport reads PUBLIC_URL only at its first start and keeps it in its settings: change it there too, unless an
+# admin set another address.
+ynh_psql_db_shell <<< "UPDATE \"Setting\" SET value = to_jsonb('https://$new_domain'::text) WHERE key = 'public_url' AND value = to_jsonb('https://$old_domain'::text);"
+
 #=================================================
 # START SYSTEMD SERVICE
 #=================================================
